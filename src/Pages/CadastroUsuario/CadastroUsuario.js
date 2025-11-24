@@ -70,9 +70,17 @@ export default function CadastroUsuario() {
       // Redirecionar para /obras ao invés de /home para ser consistente com o login
       navigate("/obras", { replace: true });
     } catch (err) {
-      // Mensagens de erro mais amigáveis
-      let errorMessage = err.message || "Erro ao cadastrar. Por favor, tente novamente.";
+      // Verificar se realmente há um erro válido
+      if (!err) {
+        return;
+      }
       
+      console.error("Erro no cadastro:", err);
+      
+      // Mensagens de erro mais amigáveis - só mostrar mensagem específica se o código for exatamente o esperado
+      let errorMessage = "Erro ao cadastrar. Por favor, tente novamente.";
+      
+      // Verificar se o erro realmente é do tipo esperado e tem o código correto
       if (err.code === "auth/email-already-in-use") {
         errorMessage = "Este email já está cadastrado no sistema.\n\n" +
           "Se você já possui uma conta, por favor faça login.\n" +
@@ -81,10 +89,12 @@ export default function CadastroUsuario() {
       } else if (err.code === "firestore/error") {
         errorMessage = "Conta criada, mas houve um erro ao salvar seus dados.\n\n" +
           "Por favor, tente fazer login. Se o problema persistir, entre em contato com o suporte.";
+      } else if (err.message) {
+        // Usar a mensagem do erro apenas se não for um dos casos específicos acima
+        errorMessage = err.message;
       }
       
       alert(errorMessage);
-      console.error("Erro no cadastro:", err);
     }
   }
 

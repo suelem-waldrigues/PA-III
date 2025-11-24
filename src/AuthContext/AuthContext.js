@@ -171,7 +171,13 @@ export function AuthProvider({ children }) {
       
       return { uid: cred.user.uid, email: cred.user.email, displayName: displayName || "", funcao: funcaoNormalizada };
     } catch (err) {
+      // Verificar se realmente há um erro válido
+      if (!err) {
+        throw makeError("auth/error", "Erro desconhecido ao criar conta. Tente novamente.");
+      }
       
+      // Verificar se o erro realmente é do Firebase Auth e tem o código específico
+      // IMPORTANTE: Só lançar erro de email já cadastrado se o código for exatamente "auth/email-already-in-use"
       if (err.code === "auth/email-already-in-use") {
         throw makeError(
           "auth/email-already-in-use", 
@@ -179,11 +185,14 @@ export function AuthProvider({ children }) {
         );
       }
       
+      // Tratar outros erros específicos do Firebase Auth
       const errorMessage = err.code === "auth/weak-password" 
         ? "A senha é muito fraca. Use pelo menos 6 caracteres."
         : err.code === "auth/invalid-email"
         ? "O email fornecido não é válido."
-        : err.message || "Erro ao criar conta. Tente novamente.";
+        : err.message 
+        ? err.message 
+        : "Erro ao criar conta. Tente novamente.";
       
       throw makeError(err.code || "auth/error", errorMessage);
     }
